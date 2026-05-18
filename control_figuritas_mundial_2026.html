@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Figuritas Mundial 2026</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: #f4f4f0; color: #1a1a1a; }
+
+#app { max-width: 820px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+.header { text-align: center; margin-bottom: 1.5rem; }
+.header h1 { font-size: 26px; font-weight: 600; color: #1a1a1a; }
+.header h1 span { color: #1D9E75; }
+
+/* Instrucciones */
+.instructions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 1.5rem; padding: 14px 16px; background: #fff; border: 1px solid #e0e0db; border-radius: 12px; }
+.instr-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #444; }
+.instr-badge { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 26px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+.instr-badge.empty { background: #ededea; border: 1px solid #ccc; color: #888; }
+.instr-badge.owned { background: #1D9E75; color: #E1F5EE; }
+.instr-badge.repeated { background: #BA7517; color: #FAEEDA; }
+.instr-sep { color: #ccc; font-size: 18px; }
+
+/* Stats */
+.stats-bar { display: flex; gap: 10px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.stat { flex: 1; min-width: 100px; background: #fff; border: 1px solid #e0e0db; border-radius: 10px; padding: 0.75rem 1rem; }
+.stat-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+.stat-value { font-size: 24px; font-weight: 600; }
+
+/* Controls */
+.controls { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+.search-wrap { flex: 1; min-width: 160px; }
+.search-wrap input { width: 100%; padding: 8px 12px; border: 1px solid #d0d0cc; border-radius: 8px; font-size: 14px; background: #fff; outline: none; }
+.search-wrap input:focus { border-color: #1D9E75; }
+.filter-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.filter-btn { font-size: 12px; padding: 7px 13px; border-radius: 8px; border: 1px solid #d0d0cc; background: #fff; color: #666; cursor: pointer; transition: all 0.15s; }
+.filter-btn.active { background: #E1F5EE; color: #0F6E56; border-color: #5DCAA5; font-weight: 500; }
+
+/* Team cards */
+.teams-grid { display: flex; flex-direction: column; gap: 8px; }
+.team-card { background: #fff; border: 1px solid #e0e0db; border-radius: 12px; overflow: hidden; }
+.team-header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; user-select: none; }
+.team-flag { font-size: 20px; line-height: 1; }
+.team-name { font-size: 14px; font-weight: 500; flex: 1; color: #1a1a1a; }
+.team-progress { display: flex; align-items: center; gap: 8px; }
+.progress-bar-wrap { width: 70px; height: 5px; background: #ededea; border-radius: 3px; overflow: hidden; }
+.progress-bar { height: 100%; border-radius: 3px; background: #1D9E75; transition: width 0.3s; }
+.progress-text { font-size: 12px; color: #888; min-width: 40px; text-align: right; }
+.chevron { font-size: 14px; color: #aaa; transition: transform 0.2s; display: inline-block; }
+.chevron.open { transform: rotate(180deg); }
+
+.team-body { display: none; padding: 8px 14px 12px; border-top: 1px solid #f0f0ec; }
+.team-body.open { display: block; }
+.bulk-btns { display: flex; gap: 6px; margin-bottom: 8px; }
+.bulk-btn { font-size: 11px; padding: 4px 10px; border-radius: 6px; border: 1px solid #d0d0cc; background: #f8f8f4; color: #555; cursor: pointer; }
+.bulk-btn:hover { background: #ededea; }
+.figs-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+.fig-btn { width: 40px; height: 26px; font-size: 11px; border-radius: 4px; border: 1px solid #ccc; background: #f4f4f0; color: #888; cursor: pointer; transition: all 0.1s; font-family: inherit; }
+.fig-btn:hover { border-color: #999; }
+.fig-btn.owned { background: #1D9E75; border-color: #0F6E56; color: #E1F5EE; }
+.fig-btn.repeated { background: #BA7517; border-color: #854F0B; color: #FAEEDA; }
+
+.no-results { text-align: center; padding: 2rem; color: #aaa; font-size: 14px; }
+
+@media (max-width: 480px) {
+  .instr-sep { display: none; }
+  .instructions { gap: 8px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="header">
+    <h1>Control de Figuritas <span>Mundial 2026</span></h1>
+  </div>
+
+  <!-- INSTRUCCIONES -->
+  <div class="instructions">
+    <div class="instr-item">
+      <span class="instr-badge empty">fig</span>
+      <span>No la tenés</span>
+    </div>
+    <span class="instr-sep">→</span>
+    <div class="instr-item">
+      <span>1 toque</span>
+      <span class="instr-badge owned">fig</span>
+      <span>La tenés ✓</span>
+    </div>
+    <span class="instr-sep">→</span>
+    <div class="instr-item">
+      <span>2 toques</span>
+      <span class="instr-badge repeated">fig</span>
+      <span>Repetida</span>
+    </div>
+    <span class="instr-sep">→</span>
+    <div class="instr-item">
+      <span>3 toques → vuelve a vacía</span>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-label">Total figuritas</div><div class="stat-value" id="s-total">0</div></div>
+    <div class="stat"><div class="stat-label">Tengo</div><div class="stat-value" id="s-owned" style="color:#1D9E75">0</div></div>
+    <div class="stat"><div class="stat-label">Me faltan</div><div class="stat-value" id="s-missing" style="color:#E24B4A">0</div></div>
+    <div class="stat"><div class="stat-label">Repetidas</div><div class="stat-value" id="s-repeated" style="color:#BA7517">0</div></div>
+  </div>
+
+  <div class="controls">
+    <div class="search-wrap"><input type="text" id="search" placeholder="Buscar equipo..." oninput="filterTeams()"></div>
+    <div class="filter-btns">
+      <button class="filter-btn active" onclick="setFilter('all',this)">Todos</button>
+      <button class="filter-btn" onclick="setFilter('incomplete',this)">Incompletos</button>
+      <button class="filter-btn" onclick="setFilter('complete',this)">Completos</button>
+    </div>
+  </div>
+
+  <div class="teams-grid" id="teams-grid"></div>
+</div>
+
+<script>
+const TEAMS = [
+  {code:'FIFA',flag:'🌍',name:'FIFA / Portada',figs:['00']},
+  {code:'FWC',flag:'🏆',name:'FWC (Copa y Estadios)',figs:['FWC1','FWC2','FWC3','FWC4','FWC5','FWC6','FWC7','FWC8','FWC9','FWC10','FWC11','FWC12','FWC13','FWC14','FWC15','FWC16','FWC17','FWC18','FWC19']},
+  {code:'MEX',flag:'🇲🇽',name:'México',figs:Array.from({length:20},(_,i)=>`MEX${i+1}`)},
+  {code:'RSA',flag:'🇿🇦',name:'Sudáfrica',figs:Array.from({length:20},(_,i)=>`RSA${i+1}`)},
+  {code:'KOR',flag:'🇰🇷',name:'Corea del Sur',figs:Array.from({length:20},(_,i)=>`KOR${i+1}`)},
+  {code:'CZE',flag:'🇨🇿',name:'República Checa',figs:Array.from({length:20},(_,i)=>`CZE${i+1}`)},
+  {code:'CAN',flag:'🇨🇦',name:'Canadá',figs:Array.from({length:20},(_,i)=>`CAN${i+1}`)},
+  {code:'BIH',flag:'🇧🇦',name:'Bosnia y Herzegovina',figs:Array.from({length:20},(_,i)=>`BIH${i+1}`)},
+  {code:'QAT',flag:'🇶🇦',name:'Qatar',figs:Array.from({length:20},(_,i)=>`QAT${i+1}`)},
+  {code:'SUI',flag:'🇨🇭',name:'Suiza',figs:Array.from({length:20},(_,i)=>`SUI${i+1}`)},
+  {code:'BRA',flag:'🇧🇷',name:'Brasil',figs:Array.from({length:20},(_,i)=>`BRA${i+1}`)},
+  {code:'MAR',flag:'🇲🇦',name:'Marruecos',figs:Array.from({length:20},(_,i)=>`MAR${i+1}`)},
+  {code:'HAI',flag:'🇭🇹',name:'Haití',figs:Array.from({length:20},(_,i)=>`HAI${i+1}`)},
+  {code:'SCO',flag:'🏴󠁧󠁢󠁳󠁣󠁴󠁿',name:'Escocia',figs:Array.from({length:20},(_,i)=>`SCO${i+1}`)},
+  {code:'USA',flag:'🇺🇸',name:'Estados Unidos',figs:Array.from({length:20},(_,i)=>`USA${i+1}`)},
+  {code:'PAR',flag:'🇵🇾',name:'Paraguay',figs:Array.from({length:20},(_,i)=>`PAR${i+1}`)},
+  {code:'AUS',flag:'🇦🇺',name:'Australia',figs:Array.from({length:20},(_,i)=>`AUS${i+1}`)},
+  {code:'TUR',flag:'🇹🇷',name:'Turquía',figs:Array.from({length:20},(_,i)=>`TUR${i+1}`)},
+  {code:'GER',flag:'🇩🇪',name:'Alemania',figs:Array.from({length:20},(_,i)=>`GER${i+1}`)},
+  {code:'CUW',flag:'🇨🇼',name:'Curazao',figs:Array.from({length:20},(_,i)=>`CUW${i+1}`)},
+  {code:'CIV',flag:'🇨🇮',name:'Costa de Marfil',figs:Array.from({length:20},(_,i)=>`CIV${i+1}`)},
+  {code:'ECU',flag:'🇪🇨',name:'Ecuador',figs:Array.from({length:20},(_,i)=>`ECU${i+1}`)},
+  {code:'NED',flag:'🇳🇱',name:'Países Bajos',figs:Array.from({length:20},(_,i)=>`NED${i+1}`)},
+  {code:'JPN',flag:'🇯🇵',name:'Japón',figs:Array.from({length:20},(_,i)=>`JPN${i+1}`)},
+  {code:'SWE',flag:'🇸🇪',name:'Suecia',figs:Array.from({length:20},(_,i)=>`SWE${i+1}`)},
+  {code:'TUN',flag:'🇹🇳',name:'Túnez',figs:Array.from({length:20},(_,i)=>`TUN${i+1}`)},
+  {code:'BEL',flag:'🇧🇪',name:'Bélgica',figs:Array.from({length:20},(_,i)=>`BEL${i+1}`)},
+  {code:'EGY',flag:'🇪🇬',name:'Egipto',figs:Array.from({length:20},(_,i)=>`EGY${i+1}`)},
+  {code:'IRN',flag:'🇮🇷',name:'Irán',figs:Array.from({length:20},(_,i)=>`IRN${i+1}`)},
+  {code:'NZL',flag:'🇳🇿',name:'Nueva Zelanda',figs:Array.from({length:20},(_,i)=>`NZL${i+1}`)},
+  {code:'ESP',flag:'🇪🇸',name:'España',figs:Array.from({length:20},(_,i)=>`ESP${i+1}`)},
+  {code:'CPV',flag:'🇨🇻',name:'Cabo Verde',figs:Array.from({length:20},(_,i)=>`CPV${i+1}`)},
+  {code:'KSA',flag:'🇸🇦',name:'Arabia Saudita',figs:Array.from({length:20},(_,i)=>`KSA${i+1}`)},
+  {code:'URU',flag:'🇺🇾',name:'Uruguay',figs:Array.from({length:20},(_,i)=>`URU${i+1}`)},
+  {code:'FRA',flag:'🇫🇷',name:'Francia',figs:Array.from({length:20},(_,i)=>`FRA${i+1}`)},
+  {code:'SEN',flag:'🇸🇳',name:'Senegal',figs:Array.from({length:20},(_,i)=>`SEN${i+1}`)},
+  {code:'IRQ',flag:'🇮🇶',name:'Irak',figs:Array.from({length:20},(_,i)=>`IRQ${i+1}`)},
+  {code:'NOR',flag:'🇳🇴',name:'Noruega',figs:Array.from({length:20},(_,i)=>`NOR${i+1}`)},
+  {code:'ARG',flag:'🇦🇷',name:'Argentina',figs:Array.from({length:20},(_,i)=>`ARG${i+1}`)},
+  {code:'ALG',flag:'🇩🇿',name:'Argelia',figs:Array.from({length:20},(_,i)=>`ALG${i+1}`)},
+  {code:'AUT',flag:'🇦🇹',name:'Austria',figs:Array.from({length:20},(_,i)=>`AUT${i+1}`)},
+  {code:'JOR',flag:'🇯🇴',name:'Jordania',figs:Array.from({length:20},(_,i)=>`JOR${i+1}`)},
+  {code:'POR',flag:'🇵🇹',name:'Portugal',figs:Array.from({length:20},(_,i)=>`POR${i+1}`)},
+  {code:'COD',flag:'🇨🇩',name:'R.D. Congo',figs:Array.from({length:20},(_,i)=>`COD${i+1}`)},
+  {code:'UZB',flag:'🇺🇿',name:'Uzbekistán',figs:Array.from({length:20},(_,i)=>`UZB${i+1}`)},
+  {code:'COL',flag:'🇨🇴',name:'Colombia',figs:Array.from({length:20},(_,i)=>`COL${i+1}`)},
+  {code:'ENG',flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',name:'Inglaterra',figs:Array.from({length:20},(_,i)=>`ENG${i+1}`)},
+  {code:'CRO',flag:'🇭🇷',name:'Croacia',figs:Array.from({length:20},(_,i)=>`CRO${i+1}`)},
+  {code:'GHA',flag:'🇬🇭',name:'Ghana',figs:Array.from({length:20},(_,i)=>`GHA${i+1}`)},
+  {code:'PAN',flag:'🇵🇦',name:'Panamá',figs:Array.from({length:20},(_,i)=>`PAN${i+1}`)},
+  {code:'CC',flag:'⭐',name:'Coca-Cola / Especiales',figs:Array.from({length:14},(_,i)=>`CC${i+1}`)},
+];
+
+const KEY = 'mw2026_figs_v1';
+let state = {};
+let currentFilter = 'all';
+
+function loadState() {
+  try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) { state = {}; }
+}
+function saveState() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function getFigState(fig) { return state[fig] || 0; }
+
+function cycleFig(fig, btn) {
+  state[fig] = (getFigState(fig) + 1) % 3;
+  saveState();
+  updateBtn(btn, fig);
+  updateStats();
+  updateTeamProgress(btn.closest('.team-card').dataset.code);
+}
+
+function updateBtn(btn, fig) {
+  const s = getFigState(fig);
+  btn.classList.toggle('owned', s === 1);
+  btn.classList.toggle('repeated', s === 2);
+}
+
+function getTotalFigs() { return TEAMS.reduce((a,t) => a + t.figs.length, 0); }
+function getOwnedFigs() { return Object.values(state).filter(v => v >= 1).length; }
+function getRepeatedFigs() { return Object.values(state).filter(v => v === 2).length; }
+
+function updateStats() {
+  const total = getTotalFigs();
+  const owned = getOwnedFigs();
+  const repeated = getRepeatedFigs();
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-owned').textContent = owned;
+  document.getElementById('s-missing').textContent = total - owned;
+  document.getElementById('s-repeated').textContent = repeated;
+}
+
+function updateTeamProgress(code) {
+  const team = TEAMS.find(t => t.code === code);
+  if (!team) return;
+  const card = document.querySelector(`.team-card[data-code="${code}"]`);
+  if (!card) return;
+  const owned = team.figs.filter(f => getFigState(f) >= 1).length;
+  const pct = Math.round(owned / team.figs.length * 100);
+  card.querySelector('.progress-bar').style.width = pct + '%';
+  card.querySelector('.progress-text').textContent = `${owned}/${team.figs.length}`;
+}
+
+function buildTeams() {
+  const grid = document.getElementById('teams-grid');
+  grid.innerHTML = '';
+  const search = document.getElementById('search').value.toLowerCase();
+  let shown = 0;
+
+  TEAMS.forEach(team => {
+    if (search && !team.name.toLowerCase().includes(search) && !team.code.toLowerCase().includes(search)) return;
+    const owned = team.figs.filter(f => getFigState(f) >= 1).length;
+    const complete = owned === team.figs.length;
+    if (currentFilter === 'complete' && !complete) return;
+    if (currentFilter === 'incomplete' && complete) return;
+    shown++;
+    const pct = Math.round(owned / team.figs.length * 100);
+
+    const card = document.createElement('div');
+    card.className = 'team-card';
+    card.dataset.code = team.code;
+    card.innerHTML = `
+      <div class="team-header" onclick="toggleTeam('${team.code}', this)">
+        <span class="team-flag">${team.flag}</span>
+        <span class="team-name">${team.name}</span>
+        <div class="team-progress">
+          <div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+          <span class="progress-text">${owned}/${team.figs.length}</span>
+        </div>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="team-body" id="body-${team.code}">
+        <div class="bulk-btns">
+          <button class="bulk-btn" onclick="markAll('${team.code}', 1)">✓ Marcar todas</button>
+          <button class="bulk-btn" onclick="markAll('${team.code}', 0)">✗ Desmarcar todas</button>
+        </div>
+        <div class="figs-grid" id="figs-${team.code}"></div>
+      </div>`;
+    grid.appendChild(card);
+
+    const figGrid = card.querySelector(`#figs-${team.code}`);
+    team.figs.forEach(fig => {
+      const btn = document.createElement('button');
+      btn.className = 'fig-btn';
+      btn.textContent = fig;
+      btn.title = fig;
+      updateBtn(btn, fig);
+      btn.addEventListener('click', () => cycleFig(fig, btn));
+      figGrid.appendChild(btn);
+    });
+  });
+
+  if (!shown) {
+    grid.innerHTML = '<div class="no-results">No se encontraron equipos</div>';
+  }
+}
+
+function toggleTeam(code, headerEl) {
+  const body = document.getElementById('body-' + code);
+  const chevron = headerEl.querySelector('.chevron');
+  const isOpen = body.classList.toggle('open');
+  chevron.classList.toggle('open', isOpen);
+}
+
+function markAll(code, val) {
+  const team = TEAMS.find(t => t.code === code);
+  if (!team) return;
+  team.figs.forEach(f => { state[f] = val; });
+  saveState();
+  const card = document.querySelector(`.team-card[data-code="${code}"]`);
+  card.querySelectorAll('.fig-btn').forEach((btn, i) => updateBtn(btn, team.figs[i]));
+  updateStats();
+  updateTeamProgress(code);
+}
+
+function filterTeams() { buildTeams(); }
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  buildTeams();
+}
+
+loadState();
+buildTeams();
+updateStats();
+</script>
+</body>
+</html>
